@@ -1,0 +1,28 @@
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const out = process.argv[2];
+const b = await chromium.launch();
+const page = await b.newPage({ viewport: { width: 1440, height: 1000 } });
+await page.goto('http://localhost:3000/es', { waitUntil: 'networkidle' });
+const b64 = await page.evaluate(async () => {
+  const c = document.createElement('canvas'); c.width = 1200; c.height = 1780; const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 1200, 1780); g.addColorStop(0, '#176B57'); g.addColorStop(1, '#2C8C73');
+  x.fillStyle = g; x.fillRect(0, 0, 1200, 1780); x.fillStyle = '#EAF5F1'; x.beginPath(); x.arc(600, 680, 280, 0, 7); x.fill();
+  x.font = 'bold 120px sans-serif'; x.textAlign = 'center'; x.fillText('MIEL', 600, 1250); x.font = '60px sans-serif'; x.fillText('250 g', 600, 1380);
+  const bl = await new Promise((r) => c.toBlob(r)); const u = new Uint8Array(await bl.arrayBuffer()); let s = ''; for (const v of u) s += String.fromCharCode(v); return btoa(s);
+});
+const file = { name: 'etiqueta-miel.png', mimeType: 'image/png', buffer: Buffer.from(b64, 'base64') };
+await page.goto('http://localhost:3000/es/crear-hoja-etiquetas', { waitUntil: 'networkidle' });
+await page.locator('input[type=file]').first().setInputFiles(file);
+await page.waitForTimeout(500);
+await page.screenshot({ path: `${out}/labels.png`, fullPage: false });
+await page.goto('http://localhost:3000/es/cambiar-tamano-imagen', { waitUntil: 'networkidle' });
+await page.locator('input[type=file]').first().setInputFiles(file);
+await page.waitForTimeout(500);
+await page.screenshot({ path: `${out}/resize.png` });
+const m = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+await m.goto('http://localhost:3000/es/crear-hoja-etiquetas', { waitUntil: 'networkidle' });
+await m.locator('input[type=file]').first().setInputFiles(file);
+await m.waitForTimeout(500);
+await m.screenshot({ path: `${out}/labels-mobile.png`, fullPage: true });
+await b.close();

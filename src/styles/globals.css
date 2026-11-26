@@ -1,0 +1,109 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+
+/* Design tokens. Colours verified against WCAG 2.2 AA (see docs/DESIGN.md). */
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  --color-brand: #176b57;
+  --color-brand-dark: #104d40;
+  --color-brand-light: #eaf5f1;
+  --color-brand-50: #f3faf7;
+  --color-slate: #64748b;
+  --color-ink: #182230;
+  --color-muted: #64748b;
+  --color-surface: #ffffff;
+  --color-surface-2: #f7f9fa;
+  --color-line: #e2e8f0;
+  --color-control: #8a929e;
+  --color-success: #13764e;
+  --color-success-bg: #ecf7f1;
+  --color-warning: #9a5a0f;
+  --color-warning-bg: #fdf5ea;
+  --color-danger: #c82333;
+  --color-danger-bg: #fdf0f1;
+  --color-cut: #e11d48;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+
+  --shadow-card: 0 1px 2px rgb(24 34 48 / 0.04), 0 1px 3px rgb(24 34 48 / 0.06);
+  --shadow-pop: 0 8px 24px rgb(24 34 48 / 0.12);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    scroll-padding-top: 5rem;
+  }
+  body {
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-feature-settings: 'cv11', 'ss01';
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+  ::selection {
+    background: var(--color-brand-light);
+  }
+  summary {
+    cursor: pointer;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  input[type='number']::-webkit-inner-spin-button {
+    opacity: 1;
+  }
+}
+
+@layer components {
+  .container-page {
+    width: 100%;
+    max-width: 76rem;
+    margin-inline: auto;
+    padding-inline: 1rem;
+  }
+  @media (min-width: 640px) {
+    .container-page {
+      padding-inline: 1.5rem;
+    }
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  .checker {
+    background-color: #fff;
+    background-image:
+      linear-gradient(45deg, #e5e9ee 25%, transparent 25%),
+      linear-gradient(-45deg, #e5e9ee 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #e5e9ee 75%),
+      linear-gradient(-45deg, transparent 75%, #e5e9ee 75%);
+    background-size: 16px 16px;
+    background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  }
+  .grid-paper {
+    background-color: var(--color-surface-2);
+    background-image:
+      linear-gradient(rgb(100 116 139 / 0.08) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(100 116 139 / 0.08) 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
