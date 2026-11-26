@@ -39,7 +39,12 @@ npm run build      # genera el sitio estático en ./out
 npm start          # sirve ./out en http://localhost:3000
 ```
 
-Variable opcional: `NEXT_PUBLIC_SITE_URL` (dominio para URLs canónicas, hreflang y sitemap; por defecto `https://printready.example`).
+Variables de entorno (en tiempo de compilación):
+
+| Variable | Por defecto | Uso |
+|---|---|---|
+| `NEXT_PUBLIC_SITE_URL` | `https://printready.example` | Dominio para URLs canónicas, hreflang y sitemap |
+| `NEXT_PUBLIC_ALLOW_INDEXING` | *(sin definir)* → **no indexar** | Ponla en `true` solo el día del lanzamiento. Mientras no exista, `robots.txt` bloquea a los buscadores y cada página lleva `noindex`. |
 
 ## Pruebas
 

@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import { Logo } from '@/components/site/Logo';
-import { SITE_URL } from '@/i18n/routes';
+import { ALLOW_INDEXING, SITE_URL } from '@/i18n/routes';
 
 export const metadata: Metadata = {
   title: 'PrintReady — Todo lo que necesitas antes de imprimir · From digital to print',
   description: 'Herramientas gratuitas para preparar archivos de impresión. Free tools to prepare files for print.',
+  robots: ALLOW_INDEXING ? { index: true, follow: true } : { index: false, follow: false },
   alternates: { canonical: SITE_URL + '/', languages: { es: SITE_URL + '/es', en: SITE_URL + '/en', 'x-default': SITE_URL + '/' } },
 };
 

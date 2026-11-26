@@ -39,3 +39,9 @@ export function pageFromSlug(locale: Locale, slug: string): PageId | null {
 }
 
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://printready.example').replace(/\/$/, '');
+
+/**
+ * Search-engine indexing is OFF unless NEXT_PUBLIC_ALLOW_INDEXING=true at build time.
+ * Keeps pre-launch deployments (Vercel, Cloudflare…) out of Google until launch day.
+ */
+export const ALLOW_INDEXING = process.env.NEXT_PUBLIC_ALLOW_INDEXING === 'true';

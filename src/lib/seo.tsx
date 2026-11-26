@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { href, LOCALES, SITE_URL, type Locale, type PageId } from '@/i18n/routes';
+import { ALLOW_INDEXING, href, LOCALES, SITE_URL, type Locale, type PageId } from '@/i18n/routes';
 
 export function pageMetadata(locale: Locale, page: PageId | null, title: string, description: string): Metadata {
   const languages: Record<string, string> = {};
@@ -10,6 +10,7 @@ export function pageMetadata(locale: Locale, page: PageId | null, title: string,
     title,
     description,
     metadataBase: new URL(SITE_URL),
+    robots: ALLOW_INDEXING ? { index: true, follow: true } : { index: false, follow: false },
     alternates: { canonical: url, languages },
     openGraph: {
       type: 'website',
