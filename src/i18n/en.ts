@@ -93,6 +93,10 @@ const en: Dict = {
     integer: 'Must be a whole number.',
     generic: 'Something went wrong. Your files were not sent anywhere; please try again.',
     pasteNoImage: 'The clipboard does not contain an image.',
+    crashTitle: 'The tool ran into an unexpected problem',
+    crashText: 'Your files never left your browser. You can restart the tool and load your image again; if it happens again, try another image or smaller dimensions.',
+    crashRetry: 'Restart tool',
+    crashReload: 'Reload page',
   },
   nav: {
     allTools: 'All tools',
@@ -122,6 +126,7 @@ const en: Dict = {
       h1: 'Resize an image for printing',
       lead: 'Set the physical size, resolution and how the image should fit. You will see the exact result before downloading.',
       keywords: ['resize', 'size', 'cm', 'centimeters', 'centimetres', 'mm', 'inches', 'exact size', 'actual size', 'dpi', '300 dpi', 'convert', 'pixels', 'scale', 'shrink', 'enlarge'],
+      steps: ["Load your image or try the sample one.", "Pick the unit (cm, mm, inches or pixels) and type the width; with the lock on, the height follows.", "Need a different ratio? Choose “Fit with margins” or “Crop to fill” and check the preview.", "Choose the format (PDF is the most reliable for physical size) and download. Print at 100%."],
     },
     labels: {
       name: 'Sticker sheet maker',
@@ -132,6 +137,7 @@ const en: Dict = {
       h1: 'Sticker & label sheet maker',
       lead: 'Upload your designs, set the label size and get a print-ready PDF that makes the most of every sheet.',
       keywords: ['labels', 'stickers', 'sheet', 'multiple images', 'print multiple', 'one page', 'labels per sheet', 'crop marks', 'cut marks', 'bleed', 'a4', 'letter', 'layout', 'arrange', 'organize', 'grid'],
+      steps: ["Load one or more designs and set how many copies of each you need.", "Set the label size and paper; check margins and gaps.", "See in the preview how many fit per sheet and how many sheets you need.", "Download the PDF and print at “Actual size” on the same paper."],
     },
     trim: {
       name: 'Remove image borders',
@@ -142,6 +148,7 @@ const en: Dict = {
       h1: 'Remove borders from an image',
       lead: 'We detect uniform margins around your design. Review the highlighted area before exporting.',
       keywords: ['borders', 'remove borders', 'margins', 'white', 'transparent', 'trim', 'crop', 'whitespace', 'empty space', 'autocrop'],
+      steps: ["Load your image; uniform borders are detected automatically.", "Check the red area: that is what will be removed. Adjust tolerance or border type if needed.", "Fine-tune any side with the pixel fields; you can undo at any time.", "Download the image or send it straight to the sticker sheet or the resizer."],
     },
     dpi: {
       name: 'Print resolution calculator',
@@ -152,6 +159,7 @@ const en: Dict = {
       h1: 'Print resolution calculator',
       lead: 'No upload needed: enter your image’s pixels and the size you want to print.',
       keywords: ['resolution', 'dpi', 'ppi', 'calculate', 'calculator', 'quality', 'increase resolution', 'pixels to cm', 'cm to pixels', 'inches to pixels', 'max print size', '300 dpi', 'convert'],
+      steps: ["Type your image’s width and height in pixels (or read them from a file).", "Enter the width you want to print.", "Check the effective resolution and the recommended maximum size for your use.", "If the resolution is low, print smaller or get a file with more pixels."],
     },
     pdf: {
       name: 'Image to print-ready PDF',
@@ -162,6 +170,7 @@ const en: Dict = {
       h1: 'Convert images to a print-ready PDF',
       lead: 'Choose the page size and how to place your images. The PDF keeps the physical measurements you set.',
       keywords: ['pdf', 'image to pdf', 'jpg to pdf', 'png to pdf', 'create pdf', 'actual size', 'document', 'multi-page', 'pages', 'convert'],
+      steps: ["Load one or more images and order them with the arrows.", "Pick the page size, orientation and margin.", "Choose one image per page or several in a grid, and how they fit.", "Download the PDF. JPG and PNG images are included without recompression."],
     },
   },
   home: {
@@ -233,6 +242,10 @@ const en: Dict = {
       a: 'You can load PNG, JPG/JPEG and WEBP up to 60 MB, and export PNG, JPG, WEBP (if your browser supports it) and PDF.',
     },
     {
+      q: 'Does it work offline?',
+      a: 'Yes, on the same device: once you have opened a tool while online, your browser keeps it and you can use it again without internet. Tools you have not opened before need a connection the first time.',
+    },
+    {
       q: 'How are my files protected?',
       a: 'The tools process images inside your browser using standard technology (Canvas). Files are not sent to our servers, and they are gone from memory when you close the tab.',
     },
@@ -247,6 +260,8 @@ const en: Dict = {
     accepted: 'PNG, JPG or WEBP · up to 60 MB',
     exampleTitle: 'Expected result',
     loading: 'Reading file…',
+    trySample: 'Try with a sample image',
+    howTitle: 'How to use it',
   },
   resize: {
     fileInfo: 'File information',
@@ -262,6 +277,7 @@ const en: Dict = {
       stretch: { t: 'Stretch image', d: 'Exact size; the image may be distorted.' },
     },
     stretchWarn: 'Warning: stretching changes the proportions and may distort the design.',
+    ratioHint: (w: string, h: string) => `The image has a different ratio, so the result will be ${w} × ${h}. To get exactly the size you typed, choose “Fit with margins” or “Crop to fill”.`,
     focus: 'Crop area',
     focusX: 'Horizontal position',
     focusY: 'Vertical position',
@@ -346,6 +362,8 @@ const en: Dict = {
     },
     tooMany: (max: number) => `To protect browser memory, the maximum is ${max} labels per document.`,
     lowResDesign: (name: string, dpi: number) => `“${name}” will be ${dpi} effective DPI at this size; it may look less sharp.`,
+    fillSheet: (n: number) => `Fill the last sheet (+${n})`,
+    resetConfig: 'Restore defaults',
     savedConfigs: 'Saved settings',
     saveConfig: 'Save current settings',
     savedLocal: 'Stored only in this browser. Your images are not saved.',

@@ -50,3 +50,24 @@ Las imágenes se generan en el navegador y los archivos descargados se verifican
 ## No verificado
 
 Safari/iOS y Firefox reales, lectores de pantalla (manual), Core Web Vitals de campo, impresiones físicas medidas. Ver `LIMITACIONES_Y_ROADMAP.md`.
+
+## Auditoría de autonomía y robustez (27 nov 2026)
+
+Rastreo de las 27 páginas (`npm run crawl`): sin enlaces rotos ni errores de consola. Revisión de código y pruebas exploratorias (`npm run e2e:edge`, 23/23 ✅).
+
+| Problema encontrado | Corrección |
+|---|---|
+| 404 genérico de Next.js, en inglés | 404 propio, bilingüe y con enlaces a herramientas |
+| Imágenes grandes podían superar el límite de lienzo de iOS (16.7 MP) → PDF en blanco sin aviso | Todo lienzo grande se ajusta al límite del dispositivo (`canvasScale`, `cropToCanvas`); el eliminador de bordes avisa si la imagen excede la memoria |
+| Soltar un archivo fuera de la zona de carga abría el archivo y se perdía el trabajo | Se bloquea la navegación por arrastre en las páginas de herramientas |
+| Si el Web Worker fallaba, el detector de bordes quedaba «Analizando…» para siempre | Respaldo automático en el hilo principal (error o 8 s sin respuesta) |
+| Un error inesperado dejaba la página en blanco | Panel de recuperación con «Reiniciar herramienta» y «Recargar página» |
+| Decodificación frágil en Safari antiguo | Cadena de respaldo: `createImageBitmap` con opciones → sin opciones → `<img>` |
+| La cadena de respaldo aceptaba archivos truncados como imagen medio vacía | Verificación de integridad (PNG `IEND`, JPEG `FFD9`, longitud RIFF de WEBP) |
+| Campo inválido seguía usando el valor anterior sin que se viera | Al salir del campo vuelve al último valor válido (lo que se ve es lo que se usa) |
+| Mensajes de rango ilegibles (`78.74015748031496`) | Números redondeados |
+| Varios diseños subidos a la vez empezaban con 9 copias cada uno | Un solo diseño llena una hoja; varios empiezan con 1 copia; botón «Completar la última hoja» |
+| Configuraciones guardadas dañadas en el navegador podían romper la herramienta | Se validan y reparan al cargarlas |
+| PDF en cuadrícula con orientación automática siempre vertical | Sigue la orientación de la mayoría de las imágenes |
+
+Mejoras de autonomía: imagen de ejemplo en cada herramienta, guía «Cómo se usa» en 4 pasos (con datos estructurados HowTo), aviso cuando la proporción no coincide en Redimensionar con la solución sugerida, botones de restablecer, funcionamiento sin conexión tras la primera visita (verificado: carga, ejemplo y descarga de PDF sin red), precarga de la biblioteca PDF.

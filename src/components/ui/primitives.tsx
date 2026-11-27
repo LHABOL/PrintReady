@@ -102,7 +102,8 @@ export function NumberField(p: NumberFieldProps) {
     if (p.integer && !Number.isInteger(v)) return { err: m.integer };
     if (p.allowZero ? v < 0 : v <= 0) return { err: p.allowZero ? m.nonNegative : m.positive };
     if ((p.min !== undefined && v < p.min) || (p.max !== undefined && v > p.max)) {
-      return { err: m.range(String(p.min ?? 0), String(p.max ?? '∞')) };
+      const f = (n: number) => String(Number(n.toFixed(p.integer ? 0 : (p.decimals ?? 2))));
+      return { err: m.range(f(p.min ?? 0), p.max !== undefined ? f(p.max) : '∞') };
     }
     return { v };
   };
@@ -129,8 +130,10 @@ export function NumberField(p: NumberFieldProps) {
           onFocus={() => setFocused(true)}
           onBlur={() => {
             setFocused(false);
+            // What is shown must be what is used: invalid text reverts to the last valid value.
             const r = validate(text);
-            if (r.v !== undefined) setText(display(r.v));
+            setText(display(r.v !== undefined ? r.v : p.value));
+            setError(null);
           }}
           onChange={(e) => {
             const s = e.target.value;

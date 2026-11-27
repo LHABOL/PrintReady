@@ -21,6 +21,28 @@ function ascii(b: Uint8Array, off: number, len: number) {
   return s;
 }
 
+/**
+ * True when the file is complete (not truncated). Browsers happily decode a
+ * truncated image as a partly blank picture, so we check the end markers ourselves.
+ */
+export function isComplete(b: Uint8Array, format: ImageFormat): boolean {
+  if (format === 'png') {
+    // IEND chunk type must appear in the final bytes.
+    const tail = b.subarray(Math.max(0, b.length - 64));
+    for (let i = 0; i + 3 < tail.length; i++) if (tail[i] === 0x49 && tail[i + 1] === 0x45 && tail[i + 2] === 0x4e && tail[i + 3] === 0x44) return true;
+    return false;
+  }
+  if (format === 'jpeg') {
+    // EOI (FF D9) within the last 4 KB (some cameras append trailing data).
+    for (let i = b.length - 2; i >= Math.max(2, b.length - 4096); i--) if (b[i] === 0xff && b[i + 1] === 0xd9) return true;
+    return false;
+  }
+  // WEBP: RIFF size field covers the whole file.
+  if (b.length < 12) return false;
+  const size = (b[4] | (b[5] << 8) | (b[6] << 16) | (b[7] << 24)) >>> 0;
+  return b.length >= size + 8;
+}
+
 const be32 = (b: Uint8Array, o: number) => ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) >>> 0;
 const be16 = (b: Uint8Array, o: number) => (b[o] << 8) | b[o + 1];
 

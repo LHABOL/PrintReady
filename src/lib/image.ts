@@ -3,7 +3,7 @@
  * Browser-side image loading, validation, rendering and export.
  * Nothing in this module sends data over the network.
  */
-import { readJpegInfo, readPngInfo, setJpegDpi, setPngDpi, sniffFormat, type ImageFormat } from './metadata';
+import { isComplete, readJpegInfo, readPngInfo, setJpegDpi, setPngDpi, sniffFormat, type ImageFormat } from './metadata';
 
 export const MAX_FILE_BYTES = 60 * 1024 * 1024;
 export const ACCEPT = 'image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp';
@@ -39,9 +39,41 @@ export interface LoadedImage {
   /** Resolution declared in the file metadata, if any. */
   sourceDpi: number | null;
   hasTransparency: boolean;
-  bitmap: ImageBitmap;
+  /** Decoded pixels. An ImageBitmap where supported, otherwise an <img> element (older Safari). */
+  bitmap: Drawable;
   bytes: Uint8Array;
   url: string;
+}
+
+export type Drawable = (ImageBitmap | HTMLImageElement) & { width: number; height: number };
+
+/**
+ * Decode with progressively simpler strategies so older browsers still work:
+ * 1) createImageBitmap with options, 2) without options, 3) an <img> element.
+ */
+async function decode(blob: Blob): Promise<Drawable> {
+  if (typeof createImageBitmap === 'function') {
+    try {
+      return await createImageBitmap(blob, { imageOrientation: 'from-image', premultiplyAlpha: 'none' } as ImageBitmapOptions);
+    } catch {}
+    try {
+      return await createImageBitmap(blob);
+    } catch {}
+  }
+  const url = URL.createObjectURL(blob);
+  try {
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = url;
+    await img.decode();
+    if (!img.naturalWidth) throw new Error('empty');
+    // Normalise so .width/.height are the intrinsic size like an ImageBitmap.
+    img.width = img.naturalWidth;
+    img.height = img.naturalHeight;
+    return img as Drawable;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
 
 const MIME: Record<ImageFormat, string> = { png: 'image/png', jpeg: 'image/jpeg', webp: 'image/webp' };
@@ -54,6 +86,7 @@ export async function loadImageFile(file: File | Blob, name = (file as File).nam
   const bytes = new Uint8Array(await file.arrayBuffer());
   const format = sniffFormat(bytes);
   if (!format) throw new LoadError('unsupported');
+  if (!isComplete(bytes, format)) throw new LoadError('decode-failed');
 
   let sourceDpi: number | null = null;
   let headerDims: { width: number; height: number } | null = null;
@@ -72,15 +105,14 @@ export async function loadImageFile(file: File | Blob, name = (file as File).nam
   if (headerDims && headerDims.width * headerDims.height > MAX_INPUT_PIXELS) throw new LoadError('too-many-pixels');
 
   const blob = new Blob([bytes as BlobPart], { type: MIME[format] });
-  let bitmap: ImageBitmap;
+  let bitmap: Drawable;
   try {
-    // 'none' keeps the stored orientation consistent with the pixel data we measure.
-    bitmap = await createImageBitmap(blob, { imageOrientation: 'from-image', premultiplyAlpha: 'none' } as ImageBitmapOptions);
+    bitmap = await decode(blob);
   } catch {
     throw new LoadError('decode-failed');
   }
   if (bitmap.width * bitmap.height > MAX_INPUT_PIXELS) {
-    bitmap.close();
+    closeDrawable(bitmap);
     throw new LoadError('too-many-pixels');
   }
 
@@ -103,14 +135,42 @@ export async function loadImageFile(file: File | Blob, name = (file as File).nam
 
 export function releaseImage(img: LoadedImage | null | undefined) {
   if (!img) return;
-  try {
-    img.bitmap.close();
-  } catch {}
+  closeDrawable(img.bitmap);
   URL.revokeObjectURL(img.url);
 }
 
+function closeDrawable(d: Drawable) {
+  try {
+    if ('close' in d && typeof d.close === 'function') d.close();
+  } catch {}
+}
+
+/**
+ * Scale factor (≤ 1) that keeps a w×h canvas within this device's limits.
+ * Used before every large canvas allocation so iOS never returns a blank canvas.
+ */
+export function canvasScale(w: number, h: number): number {
+  const area = maxCanvasPixels();
+  return Math.min(1, MAX_CANVAS_SIDE / w, MAX_CANVAS_SIDE / h, Math.sqrt(area / (w * h)));
+}
+
+/**
+ * Copy a source rectangle into a new canvas, downscaling only if the device
+ * cannot hold it at full size. Returns the canvas (caller releases it).
+ */
+export function cropToCanvas(src: Drawable, sx: number, sy: number, sw: number, sh: number): HTMLCanvasElement {
+  const k = canvasScale(sw, sh);
+  const w = Math.max(1, Math.floor(sw * k));
+  const h = Math.max(1, Math.floor(sh * k));
+  const c = makeCanvas(w, h);
+  const ctx = c.getContext('2d') as CanvasRenderingContext2D;
+  if (k < 1) drawHighQuality(ctx, src, sx, sy, sw, sh, 0, 0, w, h);
+  else ctx.drawImage(src, sx, sy, sw, sh, 0, 0, w, h);
+  return c;
+}
+
 /** Checks the alpha channel. Large images are sampled on a reduced canvas. */
-function detectTransparency(bmp: ImageBitmap): boolean {
+function detectTransparency(bmp: Drawable): boolean {
   const max = 4_000_000;
   const s = Math.min(1, Math.sqrt(max / (bmp.width * bmp.height)));
   const w = Math.max(1, Math.floor(bmp.width * s));
@@ -133,7 +193,7 @@ export function canAllocate(w: number, h: number): boolean {
   return w >= 1 && h >= 1 && w <= MAX_CANVAS_SIDE && h <= MAX_CANVAS_SIDE && w * h <= maxCanvasPixels();
 }
 
-export function getPixels(bmp: ImageBitmap | HTMLCanvasElement): ImageData {
+export function getPixels(bmp: Drawable | HTMLCanvasElement): ImageData {
   const ctx = makeCanvas(bmp.width, bmp.height).getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D;
   ctx.drawImage(bmp, 0, 0);
   return ctx.getImageData(0, 0, bmp.width, bmp.height);

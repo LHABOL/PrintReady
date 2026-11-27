@@ -11,10 +11,10 @@ import { ToolMount } from '../tools/ToolMount';
 /** FAQ entries most relevant to each tool (indices into dict.faq). */
 const TOOL_FAQ: Record<ToolId, number[]> = {
   resize: [1, 2, 3, 4, 0],
-  labels: [1, 4, 5, 6],
-  trim: [5, 6, 3],
+  labels: [1, 4, 5, 7, 6],
+  trim: [5, 7, 3, 6],
   dpi: [0, 2, 4],
-  pdf: [1, 5, 6],
+  pdf: [1, 5, 7, 6],
 };
 
 export function ToolPage({ locale, tool }: { locale: Locale; tool: ToolId }) {
@@ -35,6 +35,13 @@ export function ToolPage({ locale, tool }: { locale: Locale; tool: ToolId }) {
             operatingSystem: 'Any (web browser)',
             inLanguage: locale,
             offers: { '@type': 'Offer', price: '0', priceCurrency: 'MXN' },
+          },
+          {
+            '@context': 'https://schema.org',
+            '@type': 'HowTo',
+            name: meta.h1,
+            inLanguage: locale,
+            step: meta.steps.map((text, i) => ({ '@type': 'HowToStep', position: i + 1, text })),
           },
           {
             '@context': 'https://schema.org',
@@ -79,6 +86,20 @@ export function ToolPage({ locale, tool }: { locale: Locale; tool: ToolId }) {
       <div className="container-page py-6 sm:py-8">
         <ToolMount tool={tool} locale={locale} />
       </div>
+
+      <section className="container-page mt-16" aria-labelledby="howto-h">
+        <h2 id="howto-h" className="text-lg font-semibold text-ink">
+          {t.toolShell.howTitle}
+        </h2>
+        <ol className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {meta.steps.map((s, i) => (
+            <li key={i} className="rounded-lg border border-line bg-white p-4 text-sm leading-relaxed text-ink">
+              <span aria-hidden className="mb-2 flex size-7 items-center justify-center rounded-full bg-brand-light text-sm font-semibold text-brand-dark">{i + 1}</span>
+              {s}
+            </li>
+          ))}
+        </ol>
+      </section>
 
       <section className="container-page mt-16" aria-labelledby="related-h">
         <h2 id="related-h" className="text-lg font-semibold text-ink">

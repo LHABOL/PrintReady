@@ -5,13 +5,13 @@ import { Download, Link2, Link2Off, Loader2 } from 'lucide-react';
 import { fmtNumber, getDict, intlLocale } from '@/i18n';
 import { href, type Locale } from '@/i18n/routes';
 import {
-  baseName, canAllocate, canvasToPdfImage, downloadBlob, drawHighQuality, EncodeError, encodeCanvas, extFor, formatBytes,
+  baseName, canAllocate, canvasScale, canvasToPdfImage, cropToCanvas, downloadBlob, drawHighQuality, EncodeError, encodeCanvas, extFor, formatBytes,
   loadImageFile, makeCanvas, maxCanvasPixels, releaseImage, type ExportFormat, type LoadedImage,
 } from '@/lib/image';
 import { defaultUnit, setHandoff, takeHandoff, usePref } from '@/lib/prefs';
 import { resizeGeometry, type FitMode } from '@/lib/resize';
 import { fromMm, mmToPx, pxToMm, toMm, unitPrecision, type Unit } from '@/lib/units';
-import { buildPdf, pdfBlob } from '@/lib/pdf';
+import { buildPdf, pdfBlob, preloadPdf } from '@/lib/pdf';
 import { track } from '@/lib/analytics';
 import { Dropzone } from '../ui/Dropzone';
 import { PreviewStage } from '../ui/PreviewStage';
@@ -35,6 +35,7 @@ export default function ResizeTool({ locale }: { locale: Locale }) {
   const t = getDict(locale);
   const r = t.resize;
   const m = numMsgs(t);
+  useEffect(() => preloadPdf(), []);
   const router = useRouter();
 
   const [img, setImg] = useState<LoadedImage | null>(null);
@@ -156,9 +157,9 @@ export default function ResizeTool({ locale }: { locale: Locale }) {
         if (identity && (img.format === 'jpeg' || img.format === 'png')) {
           image = { bytes: img.bytes, kind: img.format === 'jpeg' ? ('jpeg' as const) : ('png' as const) };
         } else {
-          const c = makeCanvas(sw, sh);
-          (c.getContext('2d') as CanvasRenderingContext2D).drawImage(img.bitmap, sx, sy, sw, sh, 0, 0, sw, sh);
+          const c = cropToCanvas(img.bitmap, sx, sy, sw, sh);
           image = await canvasToPdfImage(c, img.hasTransparency);
+          c.width = c.height = 0;
         }
         const bytes = await buildPdf({
           images: [image],
@@ -202,8 +203,9 @@ export default function ResizeTool({ locale }: { locale: Locale }) {
     let source: Blob = done.blob;
     if (format === 'pdf' && img) {
       const { g } = calc;
-      const c = makeCanvas(g.outW, g.outH);
-      drawHighQuality(c.getContext('2d') as CanvasRenderingContext2D, img.bitmap, g.src.x, g.src.y, g.src.w, g.src.h, g.dst.x, g.dst.y, g.dst.w, g.dst.h);
+      const k = canvasScale(g.outW, g.outH);
+      const c = makeCanvas(Math.max(1, Math.floor(g.outW * k)), Math.max(1, Math.floor(g.outH * k)));
+      drawHighQuality(c.getContext('2d') as CanvasRenderingContext2D, img.bitmap, g.src.x, g.src.y, g.src.w, g.src.h, g.dst.x * k, g.dst.y * k, g.dst.w * k, g.dst.h * k);
       source = await encodeCanvas(c, 'png', dpi);
     }
     const li = await loadImageFile(source, done.name.replace(/\.pdf$/, '.png'));
@@ -215,7 +217,7 @@ export default function ResizeTool({ locale }: { locale: Locale }) {
   if (!img || !calc) {
     return (
       <div className="grid gap-6 lg:grid-cols-[1fr_18rem]">
-        <Dropzone locale={locale} tool="resize" onImages={([li]) => accept(li)} />
+        <Dropzone locale={locale} tool="resize" sample="label" onImages={([li]) => accept(li)} />
         <ExampleCard locale={locale} />
       </div>
     );
@@ -251,7 +253,24 @@ export default function ResizeTool({ locale }: { locale: Locale }) {
           </button>
           <NumberField className="flex-1" label={t.common.height} value={toUnit(hMm)} decimals={prec} integer={unit === 'px'} unit={t.common.unitShort[unit]} onChange={(v) => setH(fromUnit(v))} max={unit === 'px' ? 100000 : fromMm(10000, unit)} messages={m} />
         </div>
-        <p className="-mt-2 text-xs text-muted">{lock ? r.lockOn : r.lockOff}</p>
+        <div className="-mt-2 flex items-center justify-between gap-2">
+          <p className="text-xs text-muted">{lock ? r.lockOn : r.lockOff}</p>
+          <button
+            type="button"
+            className="text-xs font-medium text-brand hover:underline"
+            onClick={() => {
+              const w = pxToMm(img.width, img.sourceDpi && img.sourceDpi >= 150 ? img.sourceDpi : 300);
+              setLock(true);
+              setMode('contain');
+              setWMm(w);
+              setHMm((w * img.height) / img.width);
+              setFocus({ x: 0.5, y: 0.5 });
+              setDone(null);
+            }}
+          >
+            {t.common.reset}
+          </button>
+        </div>
         <DpiPicker locale={locale} value={dpi} onChange={setDpi} />
         {unit === 'px' && <p className="-mt-2 text-xs text-muted">{r.pxModeNote}</p>}
         <div>
@@ -287,6 +306,9 @@ export default function ResizeTool({ locale }: { locale: Locale }) {
           options={(['contain', 'pad', 'cover', 'stretch'] as FitMode[]).map((k) => ({ value: k, label: r.modes[k].t, description: r.modes[k].d }))}
         />
         {mode === 'stretch' && <Alert tone="warning">{r.stretchWarn}</Alert>}
+        {mode === 'contain' && Math.abs(wMm / hMm - img.width / img.height) / (img.width / img.height) > 0.005 && (
+          <Alert tone="info">{r.ratioHint(fPhys(calc.pageWmm), fPhys(calc.pageHmm))}</Alert>
+        )}
         {mode === 'pad' && (
           <div className="space-y-3">
             <Switch label={t.common.transparent} checked={bgTransparent} onChange={setBgTransparent} />

@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import '@/styles/globals.css';
 import { Header } from '@/components/site/Header';
 import { Footer } from '@/components/site/Footer';
+import { ServiceWorker } from '@/components/site/ServiceWorker';
 import { isLocale, LOCALES } from '@/i18n/routes';
 
 export const dynamicParams = false;
@@ -12,7 +13,8 @@ export function generateStaticParams() {
 
 export const metadata: Metadata = {
   applicationName: 'PrintReady',
-  icons: { icon: '/favicon.svg' },
+  icons: { icon: '/favicon.svg', apple: '/icon-192.png' },
+  manifest: '/manifest.webmanifest',
   formatDetection: { telephone: false },
 };
 export const viewport: Viewport = { themeColor: '#176B57', width: 'device-width', initialScale: 1 };
@@ -28,6 +30,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
           {children}
         </main>
         <Footer locale={locale} />
+        <ServiceWorker />
       </body>
     </html>
   );

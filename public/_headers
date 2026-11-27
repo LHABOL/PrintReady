@@ -8,3 +8,7 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
   Strict-Transport-Security: max-age=63072000; includeSubDomains
   X-Frame-Options: DENY
+
+# The service worker must always be revalidated so new versions are picked up.
+/sw.js
+  Cache-Control: no-cache

@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ImageUp, Loader2, ShieldCheck } from 'lucide-react';
+import { ImageUp, Loader2, ShieldCheck, Sparkles } from 'lucide-react';
+import { makeSample, type SampleKind } from '@/lib/sample';
 import { ACCEPT, LoadError, loadImageFile, type LoadedImage } from '@/lib/image';
 import { getDict } from '@/i18n';
 import type { Locale } from '@/i18n/routes';
@@ -15,9 +16,11 @@ export interface DropzoneProps {
   tool: string;
   /** Listen for Ctrl+V on the whole page. */
   paste?: boolean;
+  /** Offer a built-in sample image so the tool can be tried without a file. */
+  sample?: SampleKind;
 }
 
-export function Dropzone({ locale, multiple, onImages, compact, tool, paste = true }: DropzoneProps) {
+export function Dropzone({ locale, multiple, onImages, compact, tool, paste = true, sample }: DropzoneProps) {
   const t = getDict(locale);
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
@@ -111,6 +114,27 @@ export function Dropzone({ locale, multiple, onImages, compact, tool, paste = tr
           }}
         />
         <p className="text-xs text-muted">{t.toolShell.accepted}</p>
+        {sample && !compact && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              setErrors([]);
+              try {
+                onImages(await makeSample(sample, locale));
+              } catch {
+                setErrors([t.errors.generic]);
+              } finally {
+                setBusy(false);
+              }
+            }}
+            className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm font-medium text-brand underline-offset-2 hover:underline"
+          >
+            <Sparkles aria-hidden className="size-4" />
+            {t.toolShell.trySample}
+          </button>
+        )}
         {!compact && paste && <p className="hidden text-xs text-muted sm:block">{t.toolShell.pasteHint}</p>}
         {!compact && (
           <p className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium text-success">

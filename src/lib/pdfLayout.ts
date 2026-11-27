@@ -69,7 +69,9 @@ export function composePdf(i: PdfLayoutInput): PdfLayoutPage[] {
     });
     return pages;
   }
-  const o: Orientation = i.orientation === 'auto' ? 'portrait' : i.orientation;
+  // Automatic orientation in grid mode follows the majority of the images.
+  const landscape = i.images.filter((im) => im.width > im.height).length;
+  const o: Orientation = i.orientation === 'auto' ? (landscape > i.images.length / 2 ? 'landscape' : 'portrait') : i.orientation;
   const s = orient(i.paperW, i.paperH, o);
   const cols = Math.max(1, Math.floor(i.cols));
   const rows = Math.max(1, Math.floor(i.rows));

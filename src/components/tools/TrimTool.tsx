@@ -2,9 +2,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Download, Loader2, RotateCcw, Undo2 } from 'lucide-react';
-import { getDict, intlLocale } from '@/i18n';
+import { fmtNumber, getDict, intlLocale } from '@/i18n';
 import { href, type Locale } from '@/i18n/routes';
-import { baseName, downloadBlob, EncodeError, encodeCanvas, extFor, formatBytes, getPixels, loadImageFile, makeCanvas, releaseImage, type ExportFormat, type LoadedImage } from '@/lib/image';
+import { baseName, canAllocate, maxCanvasPixels, downloadBlob, EncodeError, encodeCanvas, extFor, formatBytes, getPixels, loadImageFile, makeCanvas, releaseImage, type ExportFormat, type LoadedImage } from '@/lib/image';
 import { clampCrop, computeTrim, type BorderMode, type CropBox, type TrimOptions, type TrimResult } from '@/lib/trim';
 import { setHandoff } from '@/lib/prefs';
 import { track } from '@/lib/analytics';
@@ -38,6 +38,7 @@ export default function TrimTool({ locale }: { locale: Locale }) {
   const [format, setFormat] = useState<ExportFormat>('png');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [done, setDone] = useState<{ name: string; size: number; blob: Blob } | null>(null);
 
   const worker = useRef<Worker | null>(null);
@@ -55,6 +56,13 @@ export default function TrimTool({ locale }: { locale: Locale }) {
 
   /* --------------------------- load image + worker --------------------------- */
   const accept = useCallback((li: LoadedImage) => {
+    if (!canAllocate(li.width, li.height)) {
+      // Pixel analysis needs the full-resolution image in memory.
+      releaseImage(li);
+      setLoadError(t.errors.canvasTooLarge(fmtNumber(locale, maxCanvasPixels() / 1e6, 0)));
+      return;
+    }
+    setLoadError(null);
     releaseImage(imgRef.current);
     imgRef.current = li;
     setImg(li);
@@ -74,6 +82,7 @@ export default function TrimTool({ locale }: { locale: Locale }) {
     } catch {
       worker.current = null; // fall back to main-thread detection
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => () => {
@@ -99,17 +108,24 @@ export default function TrimTool({ locale }: { locale: Locale }) {
     };
     const timer = setTimeout(() => {
       const w = worker.current;
-      if (w) {
-        const onMsg = (e: MessageEvent) => {
-          if (e.data.id !== id) return;
-          w.removeEventListener('message', onMsg);
-          apply(e.data.result);
-        };
-        w.addEventListener('message', onMsg);
-        w.postMessage({ type: 'detect', id, opts });
-      } else {
-        apply(computeTrim(pixelsRef.current!, opts));
-      }
+      const local = () => apply(computeTrim(pixelsRef.current!, opts));
+      if (!w) return local();
+      // If the worker fails or does not answer (blocked by the browser), fall back to the main thread.
+      let settled = false;
+      const finish = (fn: () => void) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(guard);
+        w.removeEventListener('message', onMsg);
+        w.removeEventListener('error', onErr);
+        fn();
+      };
+      const onMsg = (e: MessageEvent) => e.data.id === id && finish(() => apply(e.data.result));
+      const onErr = () => finish(() => { worker.current?.terminate(); worker.current = null; local(); });
+      const guard = setTimeout(onErr, 8000);
+      w.addEventListener('message', onMsg);
+      w.addEventListener('error', onErr);
+      w.postMessage({ type: 'detect', id, opts });
     }, 120);
     return () => clearTimeout(timer);
   }, [img, opts, setCrop]);
@@ -148,7 +164,7 @@ export default function TrimTool({ locale }: { locale: Locale }) {
     try {
       const cv = await render();
       const blob = await encodeCanvas(cv, format, img.sourceDpi, 0.95);
-      const name = `${baseName(img.name)}-sin-bordes.${extFor(format)}`.replace('-sin-bordes', locale === 'es' ? '-sin-bordes' : '-trimmed');
+      const name = `${baseName(img.name)}-${locale === 'es' ? 'sin-bordes' : 'trimmed'}.${extFor(format)}`;
       downloadBlob(blob, name);
       setDone({ name, size: blob.size, blob });
       track('download_completed', { tool: 'trim', format });
@@ -172,7 +188,10 @@ export default function TrimTool({ locale }: { locale: Locale }) {
   if (!img || !result) {
     return (
       <div className="grid gap-6 lg:grid-cols-[1fr_18rem]">
-        <Dropzone locale={locale} tool="trim" onImages={([li]) => accept(li)} />
+        <div className="space-y-3">
+          <Dropzone locale={locale} tool="trim" sample="bordered" onImages={([li]) => accept(li)} />
+          {loadError && <Alert tone="error">{loadError}</Alert>}
+        </div>
         <aside className="rounded-lg border border-line bg-white p-5">
           <h2 className="text-sm font-semibold text-ink">{t.toolShell.exampleTitle}</h2>
           <svg viewBox="0 0 200 120" className="mt-3 w-full" aria-hidden>

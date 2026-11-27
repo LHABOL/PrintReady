@@ -89,3 +89,15 @@ export async function buildPdf({ images, pages, title }: BuildPdfInput): Promise
 export function pdfBlob(bytes: Uint8Array): Blob {
   return new Blob([bytes as BlobPart], { type: 'application/pdf' });
 }
+
+/**
+ * Warm the pdf-lib chunk in the background once a PDF-capable tool is open:
+ * the first export is faster and the chunk gets cached for offline use.
+ */
+export function preloadPdf() {
+  if (typeof window === 'undefined') return;
+  const run = () => void import('pdf-lib').catch(() => {});
+  const ric = (window as Window & { requestIdleCallback?: (cb: () => void) => number }).requestIdleCallback;
+  if (ric) ric(run);
+  else setTimeout(run, 1500);
+}

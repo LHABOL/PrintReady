@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { sniffFormat, readPngInfo, setPngDpi, crc32, setJpegDpi, readJpegInfo } from '@/lib/metadata';
+import { sniffFormat, readPngInfo, setPngDpi, crc32, setJpegDpi, readJpegInfo, isComplete } from '@/lib/metadata';
 import { resizeGeometry, aspectLabel } from '@/lib/resize';
 
 // Minimal valid 1×1 RGBA PNG
@@ -71,5 +71,21 @@ describe('resize geometry', () => {
     expect(aspectLabel(1920, 1080)).toBe('16:9');
     expect(aspectLabel(3000, 2000)).toBe('3:2');
     expect(aspectLabel(709, 1051)).toMatch(/:/);
+  });
+});
+
+describe('truncated file detection', () => {
+  it('complete PNG passes, truncated PNG fails', () => {
+    expect(isComplete(PNG_1x1, 'png')).toBe(true);
+    expect(isComplete(PNG_1x1.subarray(0, 50), 'png')).toBe(false);
+  });
+  it('JPEG needs its end marker', () => {
+    expect(isComplete(new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0xff, 0xd9]), 'jpeg')).toBe(true);
+    expect(isComplete(new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0, 1, 2]), 'jpeg')).toBe(false);
+  });
+  it('WEBP length must match the RIFF header', () => {
+    const w = new Uint8Array(20); w.set(new TextEncoder().encode('RIFF'), 0); w[4] = 12; w.set(new TextEncoder().encode('WEBP'), 8);
+    expect(isComplete(w, 'webp')).toBe(true);
+    expect(isComplete(w.subarray(0, 15), 'webp')).toBe(false);
   });
 });

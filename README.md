@@ -14,6 +14,8 @@ Plataforma web para preparar imágenes para impresión física: medidas exactas,
 | Calculadora de resolución | `/es/calcular-resolucion-impresion` | `/en/print-resolution-calculator` |
 | Imagen a PDF de impresión | `/es/imagen-a-pdf-impresion` | `/en/image-to-print-pdf` |
 
+Cada herramienta incluye una **imagen de ejemplo** para probarla sin archivo propio, una guía «Cómo se usa» y funciona **sin conexión** después de la primera visita (service worker).
+
 Además: página principal, índice de herramientas, precios (conceptual, sin pagos), centro de ayuda, aviso de privacidad, términos, cookies y accesibilidad (borradores), `sitemap.xml`, `robots.txt`.
 
 ## Requisitos
@@ -49,12 +51,14 @@ Variables de entorno (en tiempo de compilación):
 ## Pruebas
 
 ```bash
-npm test           # 47 pruebas unitarias (conversiones, distribución, recorte, metadatos, PDF)
+npm test           # 51 pruebas unitarias (conversiones, distribución, recorte, metadatos, PDF)
 ```
 
 ```bash
 npm run build && npm start   # en otra terminal:
 npm run e2e                  # 55 comprobaciones en navegador real (Playwright + axe-core)
+npm run e2e:edge             # 23 casos límite (proporciones extremas, entradas inválidas, presets dañados…)
+npm run crawl                # rastrea todas las páginas: enlaces rotos, errores de consola, SEO
 ```
 
 `npm run e2e` necesita Playwright con Chromium disponible (`require('playwright')`). Resultados en `test-results.json`.

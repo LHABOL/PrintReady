@@ -15,6 +15,7 @@
 - **Impresión física:** la precisión depende de la impresora y su configuración; no se ha medido con impresiones reales.
 - **Accesibilidad:** sin violaciones axe WCAG A/AA en las páginas probadas y navegación por teclado verificada, pero no hay auditoría manual con lectores de pantalla. No se declara cumplimiento certificado.
 - **Rendimiento:** no se midieron Core Web Vitals reales en campo; el JS inicial es ~103 kB compartido + ~30 kB por página.
+- **Sin conexión:** solo funcionan offline las herramientas abiertas antes con conexión en ese dispositivo.
 - **Legales:** borradores; requieren revisión profesional.
 - **CSP** requiere `'unsafe-inline'` en scripts por el arranque de Next.js en exportación estática (mejorable con nonces si se usa servidor).
 

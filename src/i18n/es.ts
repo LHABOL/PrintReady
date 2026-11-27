@@ -91,6 +91,10 @@ const es = {
     integer: 'Debe ser un número entero.',
     generic: 'Ocurrió un error inesperado. Tus archivos no se enviaron a ningún lugar; intenta de nuevo.',
     pasteNoImage: 'El portapapeles no contiene una imagen.',
+    crashTitle: 'La herramienta tuvo un problema inesperado',
+    crashText: 'Tus archivos no salieron de tu navegador. Puedes reiniciar la herramienta y volver a cargar tu imagen; si se repite, prueba con otra imagen o con medidas más pequeñas.',
+    crashRetry: 'Reiniciar herramienta',
+    crashReload: 'Recargar página',
   },
   nav: {
     allTools: 'Todas las herramientas',
@@ -120,6 +124,7 @@ const es = {
       h1: 'Cambiar tamaño de imagen para imprimir',
       lead: 'Define la medida física, la resolución y cómo ajustar la imagen. Verás el resultado exacto antes de descargar.',
       keywords: ['cambiar tamaño', 'redimensionar', 'centímetros', 'cm', 'milímetros', 'pulgadas', 'medidas exactas', 'dpi', '300 dpi', 'convertir', 'píxeles', 'escala', 'achicar', 'agrandar', 'tamaño real'],
+      steps: ["Carga tu imagen o prueba con la de ejemplo.", "Elige la unidad (cm, mm, pulgadas o píxeles) y escribe el ancho; con el candado activo el alto se calcula solo.", "Si necesitas otra proporción, elige «Ajustar con márgenes» o «Recortar para ajustar» y revisa la vista previa.", "Elige el formato (PDF es el más fiable para el tamaño físico) y descarga. Imprime al 100 %."],
     },
     labels: {
       name: 'Crear hoja de etiquetas',
@@ -130,6 +135,7 @@ const es = {
       h1: 'Crear hoja de etiquetas',
       lead: 'Sube tus diseños, indica la medida de cada etiqueta y obtén un PDF listo para imprimir con el máximo aprovechamiento del papel.',
       keywords: ['etiquetas', 'stickers', 'pegatinas', 'hoja', 'varias imágenes', 'imprimir varias', 'calcular etiquetas', 'por hoja', 'marcas de corte', 'sangrado', 'a4', 'carta', 'organizar', 'distribuir', 'mosaico'],
+      steps: ["Carga uno o varios diseños y escribe cuántas copias quieres de cada uno.", "Indica la medida de la etiqueta y el papel; revisa márgenes y separación.", "Comprueba en la vista previa cuántas caben por hoja y cuántas hojas necesitas.", "Descarga el PDF e imprime en «Tamaño real», con el mismo papel elegido."],
     },
     trim: {
       name: 'Quitar bordes de imagen',
@@ -140,6 +146,7 @@ const es = {
       h1: 'Quitar bordes de una imagen',
       lead: 'Detectamos los márgenes uniformes alrededor de tu diseño. Revisa el área marcada antes de exportar.',
       keywords: ['bordes', 'quitar bordes', 'márgenes', 'blanco', 'transparente', 'recortar', 'recorte', 'espacio vacío', 'trim', 'eliminar fondo blanco alrededor'],
+      steps: ["Carga tu imagen; los bordes uniformes se detectan automáticamente.", "Revisa el área en rojo: es lo que se eliminará. Ajusta la tolerancia o el tipo de borde si hace falta.", "Corrige cualquier lado a mano con los campos en píxeles; puedes deshacer en cualquier momento.", "Descarga la imagen o envíala directamente a la hoja de etiquetas o al redimensionador."],
     },
     dpi: {
       name: 'Calcular resolución de impresión',
@@ -150,6 +157,7 @@ const es = {
       h1: 'Calculadora de resolución de impresión',
       lead: 'Sin subir archivos: introduce los píxeles de tu imagen y la medida a la que quieres imprimir.',
       keywords: ['resolución', 'dpi', 'ppp', 'calcular', 'calculadora', 'calidad', 'aumentar resolución', 'píxeles a centímetros', 'centímetros a píxeles', 'convertir cm', 'tamaño máximo', '300 dpi'],
+      steps: ["Escribe el ancho y alto en píxeles de tu imagen (o léelos de un archivo).", "Indica a qué ancho quieres imprimir.", "Revisa la resolución efectiva y el tamaño máximo recomendado para tu uso.", "Si la resolución es baja, imprime más pequeño o consigue un archivo con más píxeles."],
     },
     pdf: {
       name: 'Imagen a PDF de impresión',
@@ -160,6 +168,7 @@ const es = {
       h1: 'Convertir imagen a PDF para imprimir',
       lead: 'Elige el tamaño de página y cómo colocar tus imágenes. El PDF respeta las medidas físicas configuradas.',
       keywords: ['pdf', 'imagen a pdf', 'jpg a pdf', 'png a pdf', 'crear pdf', 'tamaño real', 'documento', 'multipágina', 'varias páginas', 'convertir'],
+      steps: ["Carga una o varias imágenes y ordénalas con las flechas.", "Elige el tamaño de página, la orientación y el margen.", "Decide si quieres una imagen por página o varias en cuadrícula, y cómo se ajustan.", "Descarga el PDF. Las imágenes JPG y PNG se incluyen sin recomprimir."],
     },
   },
   home: {
@@ -231,6 +240,10 @@ const es = {
       a: 'Puedes cargar PNG, JPG/JPEG y WEBP de hasta 60 MB. Puedes exportar PNG, JPG, WEBP (si tu navegador lo permite) y PDF.',
     },
     {
+      q: '¿Funciona sin internet?',
+      a: 'Sí, en el mismo dispositivo: después de abrir una herramienta con conexión, el navegador la guarda y puedes volver a usarla sin internet. Las herramientas que no hayas abierto antes necesitan conexión la primera vez.',
+    },
+    {
       q: '¿Cómo se protegen mis archivos?',
       a: 'Las herramientas procesan las imágenes dentro de tu navegador con tecnologías estándar (Canvas). Los archivos no se envían a nuestros servidores. Al cerrar la pestaña, desaparecen de la memoria.',
     },
@@ -245,6 +258,8 @@ const es = {
     accepted: 'PNG, JPG o WEBP · hasta 60 MB',
     exampleTitle: 'Resultado esperado',
     loading: 'Leyendo archivo…',
+    trySample: 'Probar con una imagen de ejemplo',
+    howTitle: 'Cómo se usa',
   },
   resize: {
     fileInfo: 'Información del archivo',
@@ -260,6 +275,7 @@ const es = {
       stretch: { t: 'Estirar imagen', d: 'Medida exacta; la imagen puede deformarse.' },
     },
     stretchWarn: 'Atención: estirar cambia las proporciones y puede deformar el diseño.',
+    ratioHint: (w: string, h: string) => `La imagen tiene otra proporción, así que el resultado medirá ${w} × ${h}. Para obtener exactamente la medida que escribiste, elige «Ajustar con márgenes» o «Recortar para ajustar».`,
     focus: 'Área de recorte',
     focusX: 'Posición horizontal',
     focusY: 'Posición vertical',
@@ -344,6 +360,8 @@ const es = {
     },
     tooMany: (max: number) => `Para proteger la memoria del navegador, el máximo es ${max} etiquetas por documento.`,
     lowResDesign: (name: string, dpi: number) => `«${name}» tendrá ${dpi} DPI efectivos a esta medida; podría verse con menos nitidez.`,
+    fillSheet: (n: number) => `Completar la última hoja (+${n})`,
+    resetConfig: 'Volver a valores predeterminados',
     savedConfigs: 'Configuraciones guardadas',
     saveConfig: 'Guardar configuración actual',
     savedLocal: 'Se guardan solo en este navegador. Tus imágenes no se guardan.',

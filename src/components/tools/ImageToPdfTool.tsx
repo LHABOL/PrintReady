@@ -4,11 +4,11 @@ import { useSearchParams } from 'next/navigation';
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Download, Loader2, X } from 'lucide-react';
 import { fmtNumber, getDict, intlLocale } from '@/i18n';
 import type { Locale } from '@/i18n/routes';
-import { canvasToPdfImage, downloadBlob, formatBytes, makeCanvas, releaseImage, type LoadedImage } from '@/lib/image';
+import { canvasToPdfImage, cropToCanvas, downloadBlob, formatBytes, releaseImage, type LoadedImage } from '@/lib/image';
 import { getPaper, PAPER_SIZES, type PaperId } from '@/lib/paper';
 import { defaultPaper, defaultUnit, takeHandoff, usePref } from '@/lib/prefs';
 import { composePdf, type PdfFit, type VAlign } from '@/lib/pdfLayout';
-import { buildPdf, pdfBlob, type PdfImage } from '@/lib/pdf';
+import { buildPdf, pdfBlob, preloadPdf, type PdfImage } from '@/lib/pdf';
 import { fromMm, toMm, unitPrecision, type PhysicalUnit } from '@/lib/units';
 import { track } from '@/lib/analytics';
 import { Dropzone } from '../ui/Dropzone';
@@ -22,6 +22,7 @@ export default function ImageToPdfTool({ locale }: { locale: Locale }) {
   const t = getDict(locale);
   const P = t.pdf;
   const m = numMsgs(t);
+  useEffect(() => preloadPdf(), []);
   const params = useSearchParams();
   const [unit, setUnit] = usePref<PhysicalUnit>('pr.unit', defaultUnit(locale));
   const [paperPref, setPaperPref] = usePref<PaperId>('pr.paper', defaultPaper(locale));
@@ -83,8 +84,7 @@ export default function ImageToPdfTool({ locale }: { locale: Locale }) {
             pimg = { bytes: img.bytes, kind: img.format === 'jpeg' ? 'jpeg' : 'png' };
           } else {
             const sw = Math.max(1, Math.round(it.crop.w)), sh = Math.max(1, Math.round(it.crop.h));
-            const c = makeCanvas(sw, sh);
-            (c.getContext('2d') as CanvasRenderingContext2D).drawImage(img.bitmap, Math.round(it.crop.x), Math.round(it.crop.y), sw, sh, 0, 0, sw, sh);
+            const c = cropToCanvas(img.bitmap, Math.round(it.crop.x), Math.round(it.crop.y), sw, sh);
             pimg = await canvasToPdfImage(c, img.hasTransparency);
             c.width = c.height = 0;
           }
@@ -113,7 +113,7 @@ export default function ImageToPdfTool({ locale }: { locale: Locale }) {
   );
 
   if (!images.length) {
-    return <Dropzone locale={locale} multiple tool="pdf" onImages={setImages} />;
+    return <Dropzone locale={locale} multiple tool="pdf" sample="photos" onImages={setImages} />;
   }
 
   const page = pages[pageIdx];

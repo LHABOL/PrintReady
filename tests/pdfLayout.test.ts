@@ -25,6 +25,11 @@ describe('image → PDF layout', () => {
     const [a, b] = pages[0].items;
     expect(b.rect.x - a.rect.x).toBeCloseTo((190 - 5) / 2 + 5);
   });
+  it('grid auto orientation follows most images', () => {
+    const wide = Array.from({ length: 3 }, () => ({ width: 300, height: 200 }));
+    expect(composePdf({ ...base, layout: 'grid', orientation: 'auto', images: wide })[0].w).toBe(297);
+    expect(composePdf({ ...base, layout: 'grid', orientation: 'auto', images: [{ width: 100, height: 300 }] })[0].w).toBe(210);
+  });
   it('exact size flags overflow', () => {
     const ok = placeInCell({ width: 100, height: 50 }, { x: 0, y: 0, w: 190, h: 277 }, 'exact', 100, 'top');
     expect(ok.rect).toEqual({ x: 45, y: 0, w: 100, h: 50 });
